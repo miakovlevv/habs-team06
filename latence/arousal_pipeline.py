@@ -295,6 +295,24 @@ def team_levels(data):
     return lab
 
 
+def calib_levels(data):
+    """High / low / mid from Micha's rating calibration (arousal/arousal_utils.py, branch micha/arousal-thresholds):
+    each participant's ratings = shared video intensity + personal offset and spread, fitted on labels_train.csv;
+    participant_scales (4 classes) gives each participant's raw-rating thresholds. Low: rating < seuil_low->mid;
+    high: rating >= seuil_mid->high (classes high + very_high); mid in between (left out). Same participants as the
+    team split, so that only the labels differ."""
+    sys.path.insert(0, str(HERE.parent / "arousal"))
+    from arousal_utils import fit_calibration, participant_scales
+    from arousal_split import load_ratings
+    lab = load_ratings(data)
+    lab = lab[lab.flagged_outliers != 1]
+    cal = fit_calibration(lab.rename(columns={"participant_id": "pid", "rating_arousal": "rating"})[["pid", "video", "rating"]])
+    cuts = participant_scales(cal, n_classes=4)[0].set_index("pid")
+    lo, hi = lab.participant_id.map(cuts["seuil_low->mid"]), lab.participant_id.map(cuts["seuil_mid->high"])
+    lab = lab.assign(level=np.where(lab.rating_arousal >= hi, "high", np.where(lab.rating_arousal < lo, "low", "mid")))
+    return lab[lab.participant_id.isin(team_levels(data).participant_id.unique()) & lab.day.notna()]
+
+
 def load_table(features_dir, data, days, split=None):
     """Trials with ratings (labels_train.csv) and the high / low / mid level; participant table with usable signals."""
     f = Path(features_dir)
@@ -303,8 +321,8 @@ def load_table(features_dir, data, days, split=None):
     else:
         trials = pd.concat([pd.read_csv(p) for p in sorted((f / "trials").glob("*.csv"))], ignore_index=True)
         parts = pd.DataFrame([json.loads(p.read_text()) for p in sorted((f / "participants").glob("*.json"))])
-    if (split or SPLIT) == "team":
-        lab = team_levels(data)                                # thirds over all days, then flagged trials removed
+    if (split or SPLIT) in ("team", "calib"):
+        lab = team_levels(data) if (split or SPLIT) == "team" else calib_levels(data)   # flagged trials removed below
         lab = lab[(lab.flagged_outliers != 1) & lab.day.isin(days)]
         lab = lab.assign(day=lab.day.astype(int), marker_id=lab.start_marker.astype(int))
     else:
@@ -477,7 +495,7 @@ def cmd_evaluate(args):
     print(f"    secondary     4 signals vs GSR 2-12 s alone: {m:+.3f}, better in {n}, p = {pv:.4g}")
 
     if args.save:
-        tag = ("cohorts-" + "".join(map(str, args.cohorts)) if args.cohorts else "all-cohorts") \
+        tag = ("" if args.split == "team" else args.split + "_") + ("cohorts-" + "".join(map(str, args.cohorts)) if args.cohorts else "all-cohorts") \
             + "_day-" + "".join(map(str, args.days))
         out = Path(args.features) / "results" / tag
         out.mkdir(parents=True, exist_ok=True)
@@ -512,8 +530,9 @@ def main():
     ev.add_argument("--exclude", nargs="+", default=[], metavar="ID_OR_FILE",
                     help="participants left out, e.g. the exploration set (IDs and/or files)")
     ev.add_argument("--participants-file", help="score only these participants")
-    ev.add_argument("--split", choices=["team", "session"], default="team",
-                    help="high / low definition: team (arousal_split.py, default) or session (tertiles per session)")
+    ev.add_argument("--split", choices=["team", "calib", "session"], default="team",
+                    help="high / low definition: team (arousal_split.py, default), calib (Micha's calibration, "
+                         "arousal/arousal_utils.py) or session (tertiles per session)")
     ev.add_argument("--n-null", type=int, default=200, help="shuffles for the chance level (0 to skip)")
     ev.add_argument("--save", action="store_true", help="write results/<cohorts>/ in the features folder")
     args = parser.parse_args()
