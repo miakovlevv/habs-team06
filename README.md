@@ -41,11 +41,11 @@ per-participant differences.
 | Step | Main notebook / script | Author | Language |
 |---|---|---|---|
 | 1 · Validate the delay tool (breathing → heart rate) | [`latence/hugo_latency_validation.ipynb`](latence/hugo_latency_validation.ipynb) | Hugo | EN |
-| Heart → skin delay | [`starting_notebooks/maroua_latence_coeur_peau.ipynb`](starting_notebooks/maroua_latence_coeur_peau.ipynb) | Maroua | FR |
+| Heart → skin delay | [`starting_notebooks/maroua_latence_coeur_peau.ipynb`](starting_notebooks/maroua_latence_coeur_peau.ipynb) | Maroua | EN |
 | 2 · Heartbeat-evoked potential (HEP) | [`latence/laura_hep_corrections.ipynb`](latence/laura_hep_corrections.ipynb) (final), [`laura_hep_groupe`](latence/laura_hep_groupe.ipynb), [`laura_hep_repos`](latence/laura_hep_repos.ipynb), [`laura_hep_peau`](latence/laura_hep_peau.ipynb) | Laura | FR |
 | 3 · Brain → skin (null result) | [`latence/hugo_brain_skin.ipynb`](latence/hugo_brain_skin.ipynb) | Hugo | EN |
 | 4 · **Prediction: exploration and confirmation** | [`latence/hugo_arousal.ipynb`](latence/hugo_arousal.ipynb) (section 4.4 = figure above) | Hugo | EN |
-| 4 · Autoencoder on the same test sets | [`starting_notebooks/maroua_autoencodeur_peau_2_12.ipynb`](starting_notebooks/maroua_autoencodeur_peau_2_12.ipynb) | Maroua | FR |
+| 4 · Autoencoder on the same test sets | [`starting_notebooks/maroua_autoencodeur_peau_2_12.ipynb`](starting_notebooks/maroua_autoencodeur_peau_2_12.ipynb) | Maroua | EN |
 | High / low arousal definition | [`latence/arousal_split.py`](latence/arousal_split.py), [`latence/arousal_definition.ipynb`](latence/arousal_definition.ipynb) | Laura | FR |
 | Rater calibration (robustness) | [`arousal/`](arousal/) (`compute_arousal_thresholds.py`) | Mikhail | FR |
 
