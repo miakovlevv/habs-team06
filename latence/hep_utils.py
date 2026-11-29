@@ -123,9 +123,9 @@ def load_video_session(subj, day, data=DATA, version=VERSION,
     trials = video_trials(subj, day, data, version)
     if verbose:
         hr = 60 / np.median(np.diff(rpk) / FS)
-        print(f"{subj} jour {day} : {len(trials)} vidéos, {len(rpk)} battements "
-              f"(HR médiane {hr:.0f} bpm) | interpolées : {bads}"
-              + (f" | ICA : composantes cardiaques retirées {excluded}" if ica else ""))
+        print(f"{subj} day {day}: {len(trials)} videos, {len(rpk)} beats "
+              f"(median HR {hr:.0f} bpm) | interpolated: {bads}"
+              + (f" | ICA: cardiac components removed {excluded}" if ica else ""))
     return {"subj": subj, "day": day, "raw": raw, "ecg": ecg, "rpk": rpk,
             "trials": trials, "bads": bads, "ica_excluded": excluded}
 
