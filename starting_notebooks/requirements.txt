@@ -8,3 +8,5 @@ matplotlib==3.10.8
 pyedflib==0.1.42
 ipykernel==7.2.0
 PySide6==6.10.2
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu    # autoencoder notebook

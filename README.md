@@ -1,121 +1,95 @@
-# HABS Neuro-AI Hackathon
+# Reading each body signal at its own time to predict arousal
 
-**Build advanced AI models on real EEG data and contribute to the next generation of neurotechnology.**
+**HABS Neuro-AI Hackathon 2026 · Team 06** — Hugo Trebert, Laura Ehrentrant, Maroua Zoubir, Mikhail Iakovlev · Mentor: Moritz
 
-Université Paris-Saclay · 2–30 November 2026 · [hackathon.habs.ai](https://hackathon.habs.ai/)
+📄 **Written summary: [`docs/summary.pdf`](docs/summary.pdf)** · 📖 Dataset: [`DATASET.md`](DATASET.md)
 
-You write `process.py`. Run it on your own machine against data you download, or
-send it to one of our H100s when you want one. **The GPU is optional** — a lot of
-good work in this hackathon will never need it.
+## Question
 
----
+Body signals do not react to a video at the same time: heart rate changes within a second, skin conductance
+starts 1–3 s after a stimulus and peaks several seconds later. **Does reading each signal at its own latency,
+instead of in the video window, improve the prediction of high vs low self-reported arousal in participants a
+model has never seen?**
 
-## 0 · Three accounts
+## Main result
 
-All free, all quick. Make them before anything else.
+After an exploration on 37 participants, we **preregistered one test** ([`latence/step4_preregistration.md`](latence/step4_preregistration.md)):
+skin conductance read **2–12 s** after video onset instead of 0–10 s. We ran it once on **219 participants never
+used before**, in three sets.
 
-|   |   |
-| - | - |
-| [**GitHub**](https://github.com/signup) | Your team's code lives here, and it is what a GPU run is authorised against. |
-| [**Hugging Face**](https://huggingface.co/join) | Where you download the dataset from. |
-| **Slack** | Mentors, announcements, and where your team key comes back. We email you the invitation — there is no public join link. |
+![Confirmation](latence/figures/step4_confirmation.png)
 
-## 1 · Setup, once
+| Set | Participants | Skin 2–12 s vs 0–10 s (logistic regression) | Same test, autoencoder |
+|---|---|---|---|
+| Cohorts 1–2, day 1 (**primary**) | 98 | **+0.007 AUC, p = 0.020** | +0.014, p = 0.012 |
+| Cohorts 1–2, day 2 (same people, second day) | 109 | +0.005, p = 0.07 | −0.002, p = 0.84 |
+| Cohorts 3–5, day 1 (other people, other video order) | 66 | +0.016, p = 0.0001 | +0.012, p = 0.001 |
 
-|   |   |
-| - | - |
-| **Copy this repo** | **Use this template** → *Create a new repository*. Call it anything, public or private. |
-| **Join Slack** | Accept the invitation we email you. Mentors, announcements and everyone else are there. Nothing to find: if it has not arrived, ask us. |
-| **DM `@HABS Bot` your repo** | Send your repo link, or `your-name/your-repo`. One message per team. Your **team key** and **results link** come back in that DM. Tell us even if you never plan to use a GPU: it is also how we know where your results belong. |
-| **Paste the key** | In [`.github/workflows/submit.yml`](.github/workflows/submit.yml), replace `PASTE-YOUR-TEAM-KEY-HERE`, keeping the quotes. Only needed for GPU runs. |
+AUC is computed within each test participant (leave-one-participant-out); p: Wilcoxon signed-rank on the
+per-participant differences.
 
-> **Do not rename or move the repository afterwards.** Your key is bound to its exact
-> address, so renaming it silently breaks GPU runs. If you must, tell `@HABS Bot` and
-> we will issue a new key.
+- **Small but replicated gain**, found again by a model of a different kind (Maroua's multimodal autoencoder,
+  trained without ratings) and with a different definition of high / low arousal (Mikhail's rater calibration).
+- **Only the skin carries arousal information** here; heart rate, pupil and respiration add nothing on new
+  participants. Adding skin-response (SCR) features gives another ≈ +0.014.
+- **Several "effects" were artefacts of the trial structure**: the 5 s preparation screen before each video
+  produced a false brain → skin link; the HEP (brain response to heartbeats) is clearly present but does not
+  change with arousal.
 
-## 2 · The data
+## Where to look
 
-📖 **[DATASET.md](DATASET.md)** — 355 participants, three tasks, EEG with ECG, skin
-conductance, respiration, gaze and pupil size, plus trial labels.
-**Read it before you write anything.**
+| Step | Main notebook / script | Author | Language |
+|---|---|---|---|
+| 1 · Validate the delay tool (breathing → heart rate) | [`latence/hugo_latency_validation.ipynb`](latence/hugo_latency_validation.ipynb) | Hugo | EN |
+| Heart → skin delay | [`starting_notebooks/maroua_latence_coeur_peau.ipynb`](starting_notebooks/maroua_latence_coeur_peau.ipynb) | Maroua | FR |
+| 2 · Heartbeat-evoked potential (HEP) | [`latence/laura_hep_corrections.ipynb`](latence/laura_hep_corrections.ipynb) (final), [`laura_hep_groupe`](latence/laura_hep_groupe.ipynb), [`laura_hep_repos`](latence/laura_hep_repos.ipynb), [`laura_hep_peau`](latence/laura_hep_peau.ipynb) | Laura | FR |
+| 3 · Brain → skin (null result) | [`latence/hugo_brain_skin.ipynb`](latence/hugo_brain_skin.ipynb) | Hugo | EN |
+| 4 · **Prediction: exploration and confirmation** | [`latence/hugo_arousal.ipynb`](latence/hugo_arousal.ipynb) (section 4.4 = figure above) | Hugo | EN |
+| 4 · Autoencoder on the same test sets | [`starting_notebooks/maroua_autoencodeur_peau_2_12.ipynb`](starting_notebooks/maroua_autoencodeur_peau_2_12.ipynb) | Maroua | FR |
+| High / low arousal definition | [`latence/arousal_split.py`](latence/arousal_split.py), [`latence/arousal_definition.ipynb`](latence/arousal_definition.ipynb) | Laura | FR |
+| Rater calibration (robustness) | [`arousal/`](arousal/) (`compute_arousal_thresholds.py`) | Mikhail | FR |
 
-|   |   |
-| - | - |
-| [`sample/`](sample) | P001, day 1 — already here. Enough to write code against. |
-| [🤗 the full dataset](https://huggingface.co/datasets/HABSteam/multimodal-eeg-emotion) | Pull what you want onto your own machine: one file, one folder, or all 351 GB. |
-| `/data` | The whole dataset, mounted read-only on the GPU. Nothing to download. |
+Shared code: [`latence/physio_utils.py`](latence/physio_utils.py) (ECG R-peaks, heart rate, respiration, delays),
+[`latence/hep_utils.py`](latence/hep_utils.py) (HEP), [`latence/gsr_utils.py`](latence/gsr_utils.py) (skin responses),
+[`latence/arousal_pipeline.py`](latence/arousal_pipeline.py) (step 4: feature extraction and evaluation).
+The other notebooks are earlier explorations, kept for the record. Notebooks are in English or French (see table).
 
-Access is per person. Open the dataset page with a Hugging Face account, accept
-the terms, and HABS approves your request — so ask early, not the night before.
+## Reproduce the main result
 
-```bash
-pip install huggingface_hub && hf auth login
-
-hf download HABSteam/multimodal-eeg-emotion --repo-type dataset --local-dir ./data \
-    --include "CURATED/P001/*"                 # one participant
-#   --include "CURATED/*/*resting-state*"      # one task, everyone
-#   --include "*.csv"                          # the tables only
-#   (no --include)                             # everything, 351 GB
-```
-
-This download is for working on your own machine. A GPU run needs none of it —
-`/data` is already mounted there.
-
-## 3 · Your code
-
-[`process.py`](process.py) is the only file you have to change.
-
-```python
-def process(data_dir: Path, out_dir: Path) -> None:
-```
-
-We call it once. `data_dir` is the dataset root, read-only and identical for every
-team. Everything you write into `out_dir` is kept and is yours.
-
-Put dependencies in [`requirements.txt`](requirements.txt) — CUDA and PyTorch are
-already in the image. For examples and setup instructions, see the
-[starting notebooks](starting_notebooks/README.md).
-
-## 4 · Run it on your machine
-
-This is the normal way to work, and for many projects it is the only way you need.
+**Environment** (Python 3.12):
 
 ```bash
-pip install -r requirements.txt
-pip install "habs-hack[storage] @ git+https://github.com/HABS-BRAIN/habs-hack@main"
-
-habs run --data ./sample --out ./out
+conda env create -f starting_notebooks/environment.yml && conda activate hackathon-eeg   # includes torch (CPU) for the autoencoder
+export HABS_DATA=/path/to/dataset      # folder with PREPROCESSED/, CURATED/ and labels_train.csv (read only)
 ```
 
-Same contract, no queue. Worth doing before every submission.
+**1. Feature extraction** (1-s bins around each video, no ratings used), on the HABS machine:
+`process.py` calls [`latence/process_step4.py`](latence/process_step4.py) (Actions → HABS → Run workflow).
+Download `all_trials.csv` and `all_participants.csv` into a folder `OUT` outside the dataset.
 
-## 5 · Run it on a GPU — optional
+**2. Preregistered test and replications:**
 
-Only if your work needs one: heavy training, or the whole 351 GB at once. Everything
-else belongs on your own machine, where the loop is faster anyway.
+```bash
+EXCL="latence/participants_dev20.txt latence/participants_confirm20_final.txt"   # exploration set
+python latence/arousal_pipeline.py evaluate --data-root $HABS_DATA --features OUT --days 1 --cohorts 1 2 --exclude $EXCL --save
+python latence/arousal_pipeline.py evaluate --data-root $HABS_DATA --features OUT --days 2 --cohorts 1 2 --exclude $EXCL --save
+python latence/arousal_pipeline.py evaluate --data-root $HABS_DATA --features OUT --days 1 --cohorts 3 4 5 --exclude $EXCL --save
+# add --split calib for Mikhail's calibrated high / low split
+```
 
-**Actions** → **HABS** → **Run workflow**. That is the submission — pushing does not
-spend GPU time, so commit as often as you like. Jobs share a pool of H100s with every
-other team.
+**3. Figure:** run section 4.4 of `latence/hugo_arousal.ipynb` with `HABS_RESULTS=OUT`.
 
-|   |   |   |
-| - | - | - |
-| **build your image** | red here means `requirements.txt` | seconds |
-| **run on a GPU** | red here means your code; the log is your own output | minutes to an hour |
+**Autoencoder:** run `starting_notebooks/maroua_autoencodeur_peau_2_12.ipynb` with `HABS_ALL_TRIALS=OUT/all_trials.csv`;
+it uses the exact test sets of [`latence/step4_sets/`](latence/step4_sets/). Its results are in
+`starting_notebooks/resultats_autoencodeur_peau_2_12/`.
 
+**HEP:** `python latence/hep_group.py --all` (CURATED data), then Laura's notebooks.
 
-## 6 · Your results
+## Team
 
-Open them with your **results link**:
+- **Hugo**: delay tool and its validation, brain → skin tests, preregistered test, feature extraction, skin quality criterion.
+- **Laura**: HEP pipeline and tests, team high / low arousal definition, signal pitfalls (50 Hz, pulse artefacts), leakage check.
+- **Maroua**: heart → skin delay, multimodal autoencoder and model comparisons, marker-to-clip pitfall.
+- **Mikhail**: rater-bias calibration of arousal ratings.
 
-- **[Azure Storage Explorer](https://azure.microsoft.com/products/storage/storage-explorer)**
-  → *Connect to a resource* → *Blob container* → *SAS URL* → paste.
-  `out/` holds a folder per job, `logs/` the full output.
-- or `export HABS_SAS='<your link>'`, then `habs status` · `habs watch` · `habs ls` ·
-  `habs logs` · `habs get`.
-
----
-
-**Stuck?** Contact your mentor on Slack.
-
-Good luck!
+<sub>The original hackathon instructions (accounts, GPU runs) are in [`docs/HACKATHON_TEMPLATE_README.md`](docs/HACKATHON_TEMPLATE_README.md).</sub>
