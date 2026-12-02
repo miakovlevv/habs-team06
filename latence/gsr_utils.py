@@ -66,7 +66,9 @@ def scr_driver(g, fs=FG):
 def scr_per_video(scr, onsets, lo=1.0, hi=11.0):
     """Pour chaque début de vidéo : y a-t-il une SCR (hors artefacts) qui démarre entre +lo et +hi s ?
     Et l'amplitude de la plus grande (0 sinon). Fenêtre 1–11 s = « scr_any » de Hugo (3.2c)."""
-    s = scr[~scr.artefact]
+    # astype(bool): with no SCR at all, the empty "artefact" column has dtype object, and
+    # scr[~scr.artefact] would then select columns instead of rows (empty DataFrame, no columns).
+    s = scr[~scr.artefact.astype(bool)]
     out = []
     for v in onsets:
         w = s[(s.onset_s >= v + lo) & (s.onset_s < v + hi)]

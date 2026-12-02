@@ -70,4 +70,8 @@ beats per condition.
 
 ## Deviations
 
-*(none yet)*
+- **2026-12-02 — code bug fix, no change to the analysis.** `gsr_utils.scr_per_video` crashed for a
+  recording with no SCR at all (an empty table selected columns instead of rows), first seen for P009.
+  Fixed so that such a recording gives "no SCR" for every video, as intended. Videos with at least one
+  SCR are classified exactly as before. Participants that crashed are re-run with the fixed code;
+  this was done before any result of the confirmatory test was computed.
